@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Pakar Deteksi Penyakit</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:'Segoe UI',sans-serif;
+}
+.glass{
+    background:rgba(255,255,255,.25);
+    backdrop-filter:blur(15px);
+    border-radius:22px;
+    padding:40px;
+    max-width:760px;
+    width:100%;
+    box-shadow:0 25px 50px rgba(0,0,0,.3);
+}
+h1{color:#fff;font-weight:800}
+.subtitle{color:#eee}
+.form-control{border-radius:14px;padding:12px}
+.btn-main{border-radius:30px;padding:12px 35px;font-weight:bold}
+.result-card{
+    background:#fff;
+    border-radius:18px;
+    padding:25px;
+    margin-top:25px;
+    display:none;
+}
+.role{
+    padding:6px 14px;
+    border-radius:20px;
+    font-size:.8rem;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="glass" id="loginBox">
+    <h1 class="text-center">🔐 Login Sistem</h1>
+    <p class="subtitle text-center">Login untuk mengakses sistem</p>
+
+    <input type="text" id="username" class="form-control mb-2" placeholder="Username">
+    <input type="password" id="password" class="form-control mb-3" placeholder="Password">
+
+    <div class="text-center">
+        <button class="btn btn-success btn-main" onclick="login()">Login</button>
+        <button class="btn btn-warning btn-main ms-2" onclick="guest()">Guest</button>
+    </div>
+</div>
+
+<!-- APLIKASI -->
+<div class="glass d-none" id="appBox">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <strong class="text-white" id="userName"></strong>
+            <span class="role bg-info text-dark ms-2" id="userRole"></span>
+        </div>
+        <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+    </div>
+
+    <h1 class="text-center">🏥 Deteksi Penyakit</h1>
+    <p class="subtitle text-center">Masukkan gejala (pisahkan koma)</p>
+
+    <input type="text" id="gejala" class="form-control mb-3"
+           placeholder="demam, batuk, sesak napas">
+
+    <div class="text-center">
+        <button id="btnDeteksi" class="btn btn-primary btn-main" onclick="deteksi()">🔍 Deteksi</button>
+    </div>
+
+    <p id="guestMsg" class="text-warning mt-3 d-none text-center">
+        ⚠️ Guest tidak memiliki hak akses deteksi. Silakan login.
+    </p>
+
+    <div class="result-card" id="hasil">
+        <h5 class="text-success">Hasil Deteksi</h5>
+        <p><b>Penyakit:</b> <span id="penyakit"></span></p>
+        <p><b>Keparahan:</b> <span id="level"></span></p>
+        <ul id="solusi"></ul>
+    </div>
+
+    <!-- PANEL ADMIN -->
+    <div id="adminPanel" class="mt-4 d-none">
+        <hr>
+        <h5 class="text-white">🛠 Panel Admin</h5>
+        <p class="text-white">Fitur khusus admin</p>
+        <button class="btn btn-danger btn-sm">Kelola User</button>
+        <button class="btn btn-secondary btn-sm ms-2">Lihat Log</button>
+    </div>
+
+</div>
+
+<script>
+// AUTO LOGIN
+window.onload = () => {
+    const user = JSON.parse(localStorage.getItem("login"));
+    if(user) showApp(user);
+};
+
+// LOGIN MANUAL
+function login(){
+    const u = username.value;
+    const p = password.value;
+    let data = null;
+
+    if(u === "admin" && p === "123"){
+        data = { name:"Admin", role:"ADMIN" };
+    }
+    else if(u === "user" && p === "123"){
+        data = { name:"User", role:"USER" };
+    }
+    else{
+        alert("Username atau password salah!");
+        return;
+    }
+
+    localStorage.setItem("login", JSON.stringify(data));
+    showApp(data);
+}
+
+// GUEST
+function guest(){
+    const data = { name:"Guest", role:"GUEST" };
+    localStorage.setItem("login", JSON.stringify(data));
+    showApp(data);
+}
+
+// TAMPILKAN APLIKASI + HAK AKSES
+function showApp(data){
+    loginBox.classList.add("d-none");
+    appBox.classList.remove("d-none");
+
+    userName.innerText = data.name;
+    userRole.innerText = data.role;
+
+    // reset
+    btnDeteksi.disabled = false;
+    guestMsg.classList.add("d-none");
+    adminPanel.classList.add("d-none");
+
+    if(data.role === "ADMIN"){
+        adminPanel.classList.remove("d-none");
+    }
+    else if(data.role === "GUEST"){
+        btnDeteksi.disabled = true;
+        guestMsg.classList.remove("d-none");
+    }
+}
+
+// LOGOUT
+function logout(){
+    localStorage.removeItem("login");
+    location.reload();
+}
+
+// DETEKSI (DILINDUNGI HAK AKSES)
+function deteksi(){
+    const user = JSON.parse(localStorage.getItem("login"));
+    if(user.role === "GUEST"){
+        alert("Guest tidak boleh melakukan deteksi!");
+        return;
+    }
+
+    const g = gejala.value.toLowerCase();
+    let p, l, s = [];
+
+    if(g.includes("demam") && g.includes("batuk") && g.includes("sesak")){
+        p = "Pneumonia";
+        l = "Berat";
+        s = ["Segera ke dokter", "Paracetamol", "Istirahat total"];
+    }
+    else if(g.includes("demam") && g.includes("batuk")){
+        p = "Flu";
+        l = "Sedang";
+        s = ["Obat batuk", "Minum air hangat"];
+    }
+    else{
+        p = "Belum dapat ditentukan";
+        l = "Ringan";
+        s = ["Konsultasi tenaga medis"];
+    }
+
+    penyakit.innerText = p;
+    level.innerText = l;
+    solusi.innerHTML = s.map(x => `<li>${x}</li>`).join("");
+    hasil.style.display = "block";
+}
+</script>
+
+</body>
+</html>
